@@ -18,7 +18,13 @@ class DatabaseSeeder extends Seeder
         $this->call([
             SettingSeeder::class,
             FaqSeeder::class,
-            PrivacySeeder::class
+            PrivacySeeder::class,
+            CitySeeder::class,
+            ProvinceSeeder::class,
+            NotificationSeeder::class,
+            RoleSeeder::class,
+            PermissionSeeder::class,
+            PermissionRoleSeeder::class
         ]);
     }
 }

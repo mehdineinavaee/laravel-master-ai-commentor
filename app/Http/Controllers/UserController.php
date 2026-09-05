@@ -1,0 +1,202 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Role;
+use App\Models\User;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\DB;
+
+class UserController extends Controller
+{
+    public function listUsers(Request $request)
+    {
+        $users = User::with(['roles', 'province', 'country', 'city'])
+            ->orderBy('first_name', 'asc')
+            ->orderBy('last_name', 'asc')
+            ->paginate($request->rows);
+        return $users;
+    }
+
+    public function updateProfile(Request $request)
+    {
+        $request->validate([
+            'profile' => 'required|image|mimes:jpeg,jpg,png|max:1024',
+        ]);
+
+        $current_user = auth('api')->user();
+        $file = $request->file('profile');
+
+        $usernameWithoutPlus = str_replace("+", "", $current_user->username);
+        $timestamp = time();
+        $fileName = 'profile_' . $usernameWithoutPlus . '_' . $timestamp . '.' . $file->getClientOriginalExtension();
+
+        $oldFileName = $current_user->profile;
+        if (!empty($oldFileName) && Storage::disk('public')->exists('profiles/' . $oldFileName)) {
+            Storage::disk('public')->delete('profiles/' . $oldFileName);
+        }
+
+        $file->storeAs('profiles', $fileName, 'public');
+
+        $current_user->update([
+            'profile' => $fileName,
+        ]);
+
+        return $current_user;
+    }
+
+    public function update(Request $request)
+    {
+        $request->validate([
+            'first_name' => ['required', 'regex:/^[\pL\s\-\x{200c}]+$/u', 'max:100'],
+            'last_name' => ['required', 'regex:/^[\pL\s\-\x{200c}]+$/u', 'max:100'],
+            'address' => ['required', 'max:255'],
+            'zip_code' => ['required']
+        ]);
+
+        $current_user = auth('api')->user();
+
+        $current_user->update([
+            'first_name' => $request->first_name,
+            'last_name' => $request->last_name,
+            'province_id' => $request->province_id,
+            'city_id' => $request->city_id,
+            'address' => $request->address,
+            'zip_code' => $request->zip_code
+        ]);
+
+        return $current_user;
+    }
+
+    public function updateUserRoles(Request $request, User $user)
+    {
+        $roleIDs = Role::whereIn('role_name', $request->roles)->pluck('id')->toArray();
+
+        $roleIDs = Role::whereIn('role_name', $request->roles)
+            ->pluck('id')
+            ->unique()
+            ->values()
+            ->toArray();
+
+        if (empty($roleIDs)) {
+            abort(422);
+        }
+
+        return DB::transaction(function () use ($user, $roleIDs) {
+            // نقش‌های فعلی کاربر
+            $currentRoles = DB::table('user_role')
+                ->where('user_id', $user->id)
+                ->whereNull('deleted_at')
+                ->pluck('role_id')
+                ->toArray();
+
+            // نقش‌هایی که باید حذف منطقی شوند
+            $rolesToSoftDelete = array_diff($currentRoles, $roleIDs);
+
+            // نقش‌هایی که باید افزوده یا بازگردانده شوند
+            $rolesToAddOrRestore = array_diff($roleIDs, $currentRoles);
+
+            // 🔹 حذف منطقی
+            if (!empty($rolesToSoftDelete)) {
+                DB::table('user_role')
+                    ->where('user_id', $user->id)
+                    ->whereIn('role_id', $rolesToSoftDelete)
+                    ->update(['deleted_at' => now(), 'updated_at' => now()]);
+            }
+
+            // 🔹 بازگرداندن نقش‌هایی که دوباره انتخاب شده‌اند (اگر soft deleted بودند)
+            if (!empty($rolesToAddOrRestore)) {
+                foreach ($rolesToAddOrRestore as $roleId) {
+                    $existing = DB::table('user_role')
+                        ->where('user_id', $user->id)
+                        ->where('role_id', $roleId)
+                        ->first();
+
+                    if ($existing) {
+                        // اگر رکوردی وجود دارد (فقط restore کن)
+                        DB::table('user_role')
+                            ->where('id', $existing->id)
+                            ->update(['deleted_at' => null, 'updated_at' => now()]);
+                    } else {
+                        // اگر جدید است، insert کن
+                        DB::table('user_role')->insert([
+                            'user_id' => $user->id,
+                            'role_id' => $roleId,
+                            'created_at' => now(),
+                            'updated_at' => now(),
+                        ]);
+                    }
+                }
+            }
+
+            $user->touch(); // به‌روزرسانی زمان
+
+            $roleNames = Role::whereIn('id', $roleIDs)
+                ->pluck('role_name')
+                ->toArray();
+
+            $message = "نقش کاربری شما به (" . implode(' و ', $roleNames) . ")، تغییر یافت";
+
+            NotificationController::send(
+                $user->id,
+                'role',
+                'تغییر نقش کاربری',
+                $message,
+                [
+                    'role_ids'   => $roleIDs,
+                ]
+            );
+
+            return User::with('roles')->find($user->id);
+        });
+    }
+
+    public function suspend(Request $request, User $user)
+    {
+        $user->fill($request->only(['is_suspended']));
+        $user->save();
+        return $user;
+    }
+
+    public function block(Request $request, User $user)
+    {
+        $user->fill($request->only(['is_blocked']));
+        $user->save();
+        return $user;
+    }
+
+    public function activate(Request $request, User $user)
+    {
+        $user->fill($request->only(['is_active', 'temporary_code', 'code_sent_at']));
+        $user->temporary_code = null;
+        $user->code_sent_at = null;
+        $user->save();
+        return $user;
+    }
+
+    public function show(User $user)
+    {
+        $user = User::where('id', $user->id)
+            ->with(['categories', 'roles', 'province', 'country', 'city'])
+            ->first();
+        if ($user) {
+            $courses = null;
+            foreach ($user->roles as $role) {
+                if ($role->role_key === 'instructor') {
+                    $courses = Course::with('category')
+                        ->where('user_id', $user->id)
+                        ->orderBy('promotion_fee_percentage', 'desc')
+                        ->orderBy('id', 'asc')
+                        ->get();
+                }
+            }
+            return response()->json([
+                'user' => $user,
+                'courses' => $courses,
+            ]);
+        } else {
+            return abort(404);
+        }
+    }
+}
