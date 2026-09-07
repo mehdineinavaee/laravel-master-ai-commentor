@@ -168,12 +168,16 @@ class AuthController extends Controller
             $codeRequestLimit = new CheckCodeRequestLimit;
             $codeRequestLimit->checkCodeRequestLimit($user);
 
+            $verificationCode = $user->verificationCode;
+
             $temporary_code = random_int(1000, 9999);
 
-            $user->update([
+            $verificationCode->update([
                 'code' => $temporary_code,
                 'sent_at' => time(),
-                'requests_count' => $user->requests_count + 1,
+                'expires_at' => now()->addMinute(),
+                // 'expires_at' => now()->addMinutes(2),
+                'requests_count' => $verificationCode->requests_count + 1,
             ]);
 
             // $shortMessageService = new ShortMessageService(
@@ -212,11 +216,14 @@ class AuthController extends Controller
             $codeRequestLimit = new CheckCodeRequestLimit;
             $codeRequestLimit->timeOutActivation($user);
 
-            if ($user->temporary_code === (string)($request->temporary_code)) {
-                $user->update([
+            $verificationCode = $user->verificationCode;
+
+            if ($verificationCode->code === (string)($request->temporary_code)) {
+                $verificationCode->update([
                     'password' => bcrypt($request->new_password),
-                    'temporary_code' => null,
-                    'code_sent_at' => null,
+                    'code' => null,
+                    'sent_at' => null,
+                    'expires_at' => null,
                 ]);
 
                 return response()->json([
@@ -274,15 +281,19 @@ class AuthController extends Controller
             );
             $ensureAccountAccessible->ensureAccountIsAccessible();
 
+            $verificationCode = $user->verificationCode;
+
             $codeRequestLimit = new CheckCodeRequestLimit;
             $codeRequestLimit->checkCodeRequestLimit($user);
 
             $temporary_code = random_int(1000, 9999);
 
-            $user->update([
+            $verificationCode->update([
                 'code' => $temporary_code,
-                'sent_at' => time(),
-                'requests_count' => $user->requests_count + 1,
+                'sent_at' => now(),
+                'expires_at' => now()->addMinute(),
+                // 'expires_at' => now()->addMinutes(2),
+                'requests_count' => $verificationCode->requests_count + 1,
             ]);
 
             // $shortMessageService = new ShortMessageService(
