@@ -51,22 +51,33 @@ class UserController extends Controller
         $request->validate([
             'first_name' => ['required', 'regex:/^[\pL\s\-\x{200c}]+$/u', 'max:100'],
             'last_name' => ['required', 'regex:/^[\pL\s\-\x{200c}]+$/u', 'max:100'],
+
+            'province_id' => ['required', 'integer', 'exists:provinces,id'],
+            'city_id' => ['required', 'integer', 'exists:cities,id'],
+
             'address' => ['required', 'max:255'],
-            'zip_code' => ['required']
+            'zip_code' => ['required'],
         ]);
 
-        $current_user = auth('api')->user();
+        $user = auth('api')->user();
 
-        $current_user->update([
+        $user->update([
             'first_name' => $request->first_name,
             'last_name' => $request->last_name,
+        ]);
+
+        $user->profile->update([
             'province_id' => $request->province_id,
             'city_id' => $request->city_id,
             'address' => $request->address,
-            'zip_code' => $request->zip_code
+            'zip_code' => $request->zip_code,
         ]);
 
-        return $current_user;
+        return response()->json([
+            'status' => 200,
+            'message' => 'اطلاعات پروفایل با موفقیت بروزرسانی شد',
+            'user' => $user->load('profile'),
+        ]);
     }
 
     public function updateUserRoles(Request $request, User $user)

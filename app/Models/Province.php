@@ -10,7 +10,7 @@ class Province extends Model
 
     public function cities()
     {
-        return $this->belongsToMany(City::class)->withTimestamps();
+        return $this->hasMany(City::class);
     }
 
     public function users()

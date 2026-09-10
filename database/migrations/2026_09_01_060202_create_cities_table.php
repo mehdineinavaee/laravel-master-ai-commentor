@@ -14,6 +14,9 @@ return new class extends Migration
         Schema::create('cities', function (Blueprint $table) {
             $table->id();
             $table->string('name', 50)->nullable();
+            $table->foreignId('province_id')
+                ->constrained('provinces')
+                ->cascadeOnDelete();
             $table->timestamps();
         });
     }

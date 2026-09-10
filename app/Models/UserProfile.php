@@ -6,7 +6,12 @@ use Illuminate\Database\Eloquent\Model;
 
 class UserProfile extends Model
 {
-    protected $fillable = ['address', 'zip_code'];
+    protected $fillable = [
+        'province_id',
+        'city_id',
+        'address',
+        'zip_code',
+    ];
 
     public function user()
     {

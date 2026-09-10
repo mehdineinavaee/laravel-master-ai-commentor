@@ -19,9 +19,9 @@ Route::group(['prefix'  =>  'v1'], function () {
     Route::post('/account/active', [AuthController::class, 'activeAccount']);
     Route::post('/new/active/code', [AuthController::class, 'generateActivationCode']);
     Route::post('/new/temporary/code', [AuthController::class, 'generateTemporaryCode']);
-    Route::post('/password/reset/request', [AuthController::class, 'requestPasswordReset']);
-    Route::post('/password/reset', [AuthController::class, 'resetPassword']);
-    Route::post('/password/change', [AuthController::class, 'changePassword'])->middleware('auth:api');
+    Route::post('/password/recovery/request', [AuthController::class, 'recoveryPasswordRequest']);
+    Route::post('/password/recovery', [AuthController::class, 'recoveryPassword']);
+    Route::post('/password/reset', [AuthController::class, 'resetPassword'])->middleware('auth:api');
     Route::post('/switch-role', [AuthController::class, 'switchRole'])->middleware('auth:api');
 
     // Users
@@ -48,7 +48,7 @@ Route::group(['prefix'  =>  'v1'], function () {
 
     // Provinces
     Route::get('/provinces', [ProvinceController::class, 'index'])->middleware(['auth:api']);
-    Route::get('/provinces/{province}/cities', [ProvinceController::class, 'listCities']);
+    Route::get('/provinces/{province}/cities', [ProvinceController::class, 'cityList']);
 
     // Notifications
     Route::post('/notifications/list', [NotificationController::class, 'listNotifications'])->middleware('auth:api');

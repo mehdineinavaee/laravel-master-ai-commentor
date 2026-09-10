@@ -18,7 +18,7 @@ class ProvinceController extends Controller
         ]);
     }
 
-    public function listCities($province)
+    public function cityList($province)
     {
         $province = Province::with([
             'cities' => function ($query) {

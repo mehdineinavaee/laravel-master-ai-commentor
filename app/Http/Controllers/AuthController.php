@@ -198,7 +198,7 @@ class AuthController extends Controller
         ]);
     }
 
-    public function resetPassword(Request $request)
+    public function recoveryPassword(Request $request)
     {
         $request->validate([
             'username' => ['required'],
@@ -238,7 +238,7 @@ class AuthController extends Controller
         ]);
     }
 
-    public function changePassword(Request $request)
+    public function resetPassword(Request $request)
     {
         $request->validate([
             'current_password' => 'required|min:8|max:100',
@@ -264,7 +264,7 @@ class AuthController extends Controller
         }
     }
 
-    public function requestPasswordReset(Request $request)
+    public function recoveryPasswordRequest(Request $request)
     {
         $request->validate([
             // 'username' => ['required','digits:11','numeric','regex:/^[0][9][0-9]{9,9}$/'],

@@ -6,11 +6,11 @@ use Illuminate\Database\Eloquent\Model;
 
 class City extends Model
 {
-    protected $fillable = ['name'];
+    protected $fillable = ['name', 'province_id'];
 
-    public function provinces()
+    public function province()
     {
-        return $this->belongsToMany(Province::class)->withTimestamps();
+        return $this->belongsTo(Province::class);
     }
 
     public function users()
