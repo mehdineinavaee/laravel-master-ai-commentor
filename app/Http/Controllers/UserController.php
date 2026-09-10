@@ -19,31 +19,53 @@ class UserController extends Controller
         return $users;
     }
 
-    public function updateProfile(Request $request)
+    public function updateProfileImage(Request $request)
     {
         $request->validate([
-            'profile' => 'required|image|mimes:jpeg,jpg,png|max:1024',
+            'image' => 'required|image|mimes:jpeg,jpg,png|max:1024',
         ]);
 
-        $current_user = auth('api')->user();
-        $file = $request->file('profile');
+        $user = auth('api')->user();
 
-        $usernameWithoutPlus = str_replace("+", "", $current_user->username);
-        $timestamp = time();
-        $fileName = 'profile_' . $usernameWithoutPlus . '_' . $timestamp . '.' . $file->getClientOriginalExtension();
+        $profile = $user->profile;
 
-        $oldFileName = $current_user->profile;
-        if (!empty($oldFileName) && Storage::disk('public')->exists('profiles/' . $oldFileName)) {
-            Storage::disk('public')->delete('profiles/' . $oldFileName);
+        if (!$profile) {
+            return response()->json([
+                'status' => 404,
+                'message' => 'پروفایل کاربر پیدا نشد',
+            ], 404);
         }
 
-        $file->storeAs('profiles', $fileName, 'public');
+        $file = $request->file('image');
 
-        $current_user->update([
-            'profile' => $fileName,
+        $fileName = 'image_' . time() . '.' . $file->getClientOriginalExtension();
+
+        // حذف تصویر قبلی
+        $oldFileName = $profile->image;
+
+        // ذخیره تصویر جدید
+        $file->storeAs('profile_images', $fileName, 'public');
+
+        // آپدیت دیتابیس
+        $profile->update([
+            'image' => $fileName,
         ]);
 
-        return $current_user;
+        // حذف تصویر قبلی بعد از موفقیت
+        if (
+            !empty($oldFileName) &&
+            Storage::disk('public')->exists('profile_images/' . $oldFileName)
+        ) {
+            Storage::disk('public')->delete('profile_images/' . $oldFileName);
+        }
+
+        $user = $user->fresh(['profile']);
+
+        return response()->json([
+            'status' => 200,
+            'message' => 'تصویر پروفایل با موفقیت بروزرسانی شد',
+            'user' => $user,
+        ]);
     }
 
     public function update(Request $request)

@@ -27,7 +27,7 @@ Route::group(['prefix'  =>  'v1'], function () {
     // Users
     Route::post('/users/list', [UserController::class, 'listUsers'])->middleware(['auth:api', 'permission:users.read']);
     Route::get('/users/{user}', [UserController::class, 'show']);
-    Route::post('/profile', [UserController::class, 'updateProfile'])->middleware('auth:api');
+    Route::post('/profile/image', [UserController::class, 'updateProfileImage'])->middleware('auth:api');
     Route::post('/users/update', [UserController::class, 'update'])->middleware('auth:api');
     Route::put('/users/{user}/roles', [UserController::class, 'updateUserRoles'])->middleware(['auth:api', 'permission:users.update']);
     Route::patch('/users/{user}/suspend', [UserController::class, 'suspend'])->middleware(['auth:api', 'permission:users.update']);

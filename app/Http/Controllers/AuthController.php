@@ -493,7 +493,7 @@ class AuthController extends Controller
             return response()->json(['error' => 'Invalid refresh token'], 401);
         } catch (\Tymon\JWTAuth\Exceptions\JWTException $e) {
             return response()->json(['error' => 'Could not refresh token'], 500);
-        } catch (\Exception $e) {
+        } catch (Exception $e) {
             return response()->json(['error' => 'Invalid refresh token'], 401);
         }
     }

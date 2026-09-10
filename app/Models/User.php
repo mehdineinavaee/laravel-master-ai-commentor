@@ -88,6 +88,11 @@ class User extends Authenticatable implements JWTSubject
         return $this->hasOne(VerificationCode::class);
     }
 
+    public function role()
+    {
+        return $this->belongsTo(Role::class);
+    }
+
     public function roles()
     {
         return $this->belongsToMany(Role::class, 'user_role')

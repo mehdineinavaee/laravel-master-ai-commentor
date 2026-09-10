@@ -19,6 +19,8 @@ return new class extends Migration
                 ->constrained()
                 ->cascadeOnDelete();
 
+            $table->string('image')->nullable();
+
             $table->foreignId('province_id')
                 ->nullable()
                 ->constrained('provinces')

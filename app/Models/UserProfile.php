@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 class UserProfile extends Model
 {
     protected $fillable = [
+        'image',
         'province_id',
         'city_id',
         'address',
