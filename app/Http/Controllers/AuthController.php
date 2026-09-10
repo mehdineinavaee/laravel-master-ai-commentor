@@ -29,7 +29,10 @@ class AuthController extends Controller
 
     protected function generateAuthResponse(User $user, bool $remember = false)
     {
-        $user = $user->load("roles.permissions");
+        $user = $user->load([
+            'profile',
+            'roles.permissions',
+        ]);
 
         if ($user->roles->count() === 1) {
             $user->current_role_id = $user->roles->first()->id;
@@ -497,9 +500,15 @@ class AuthController extends Controller
 
     public function me()
     {
-        $user = auth('api')->user()->load('roles.permissions');
+        $user = auth('api')->user()->load([
+            'profile',
+            'roles.permissions',
+        ]);
 
-        $currentRole = $user->roles->firstWhere('id', $user->current_role_id);
+        $currentRole = $user->roles->firstWhere(
+            'id',
+            $user->current_role_id
+        );
 
         return response()->json([
             'user' => $user,
