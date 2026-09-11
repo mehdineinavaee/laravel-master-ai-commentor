@@ -30,7 +30,8 @@ class AuthController extends Controller
     protected function generateAuthResponse(User $user, bool $remember = false)
     {
         $user = $user->load([
-            'profile',
+            'profile.province',
+            'profile.city',
             'roles.permissions',
         ]);
 
@@ -501,7 +502,8 @@ class AuthController extends Controller
     public function me()
     {
         $user = auth('api')->user()->load([
-            'profile',
+            'profile.province',
+            'profile.city',
             'roles.permissions',
         ]);
 

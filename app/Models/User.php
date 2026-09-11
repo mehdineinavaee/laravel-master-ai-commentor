@@ -88,11 +88,6 @@ class User extends Authenticatable implements JWTSubject
         return $this->hasOne(VerificationCode::class);
     }
 
-    public function role()
-    {
-        return $this->belongsTo(Role::class);
-    }
-
     public function roles()
     {
         return $this->belongsToMany(Role::class, 'user_role')
@@ -117,16 +112,6 @@ class User extends Authenticatable implements JWTSubject
     public function hasPermission($permissionKey)
     {
         return $this->permissions()->contains('key', $permissionKey);
-    }
-
-    public function province()
-    {
-        return $this->belongsTo(Province::class);
-    }
-
-    public function city()
-    {
-        return $this->belongsTo(City::class);
     }
 
     public function notifications()
