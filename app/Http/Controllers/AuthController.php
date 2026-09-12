@@ -107,7 +107,7 @@ class AuthController extends Controller
             }
         } else {
             throw ValidationException::withMessages([
-                'popup' => ['موبایل یافت نشد'],
+                'popup' => ['کاربری با این شماره تماس یافت نشد'],
             ]);
         }
     }
@@ -156,7 +156,7 @@ class AuthController extends Controller
         }
 
         throw ValidationException::withMessages([
-            'popup' => ['موبایل یافت نشد'],
+            'popup' => ['کاربری با این شماره تماس یافت نشد'],
         ]);
     }
 
@@ -198,7 +198,7 @@ class AuthController extends Controller
         }
 
         throw ValidationException::withMessages([
-            'popup' => ['موبایل یافت نشد'],
+            'popup' => ['کاربری با این شماره تماس یافت نشد'],
         ]);
     }
 
@@ -253,14 +253,18 @@ class AuthController extends Controller
         $pv = new PasswordValidator($request->new_password, 'new_password');
         $pv->passwordValidates();
 
-        $current_user = auth('api')->user();
+        $user = auth('api')->user();
 
-        if (Hash::check($request->current_password, $current_user->password)) {
-            $current_user->update([
+        if (Hash::check($request->current_password, $user->password)) {
+            $user->update([
                 'password' => bcrypt($request->new_password)
             ]);
 
-            return $current_user;
+            return response()->json([
+                'status' => 200,
+                'user' => $user,
+                'message' => 'رمز عبور با موفقیت تغییر کرد'
+            ]);
         } else {
             throw ValidationException::withMessages([
                 'current_password' => ['رمز فعلی اشتباه است'],
@@ -315,7 +319,7 @@ class AuthController extends Controller
         }
 
         throw ValidationException::withMessages([
-            'popup' => ['موبایل یافت نشد'],
+            'popup' => ['کاربری با این شماره تماس یافت نشد'],
         ]);
     }
 

@@ -32,7 +32,7 @@ class UserController extends Controller
         if (!$profile) {
             return response()->json([
                 'status' => 404,
-                'message' => 'پروفایل کاربر پیدا نشد',
+                'message' => 'پروفایل کاربر یافت نشد',
             ], 404);
         }
 
