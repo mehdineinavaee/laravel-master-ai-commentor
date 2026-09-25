@@ -118,4 +118,45 @@ class User extends Authenticatable implements JWTSubject
     {
         return $this->hasMany(Notification::class)->orderBy('created_at', 'desc');
     }
+
+    public function instagramAccounts()
+    {
+        return $this->belongsToMany(
+            InstagramAccount::class,
+            'instagram_account_user'
+        )
+            ->using(InstagramAccountUser::class)
+            ->withPivot(['id', 'role', 'deleted_at'])
+            ->wherePivotNull('deleted_at')
+            ->withTimestamps();
+    }
+
+    public function ownedInstagramAccounts()
+    {
+        return $this->hasMany(
+            InstagramAccount::class,
+            'owner_user_id'
+        );
+    }
+
+    public function subscriptions()
+    {
+        return $this->hasMany(Subscription::class);
+    }
+
+    public function activeSubscription()
+    {
+        return $this->hasOne(Subscription::class)
+            ->where('status', 'active')
+            ->where(function ($query) {
+                $query->whereNull('ends_at')
+                    ->orWhere('ends_at', '>', now());
+            })
+            ->latestOfMany();
+    }
+
+    public function usageRecords()
+    {
+        return $this->hasMany(UsageRecord::class);
+    }
 }

@@ -7,6 +7,11 @@ use App\Http\Controllers\PrivacyController;
 use App\Http\Controllers\ProvinceController;
 use App\Http\Controllers\SettingController;
 use App\Http\Controllers\UserController;
+use App\Http\Controllers\Instagram\InstagramAccountController;
+use App\Http\Controllers\Instagram\ConversationController;
+use App\Http\Controllers\Instagram\MessageController;
+use App\Http\Controllers\SubscriptionController;
+use App\Http\Controllers\Api\InstagramWebhookController;
 
 Route::group(['prefix'  =>  'v1'], function () {
     // Auth
@@ -38,4 +43,69 @@ Route::group(['prefix'  =>  'v1'], function () {
     // Provinces
     Route::get('/provinces', [ProvinceController::class, 'index'])->middleware(['auth:api']);
     Route::get('/provinces/{province}/cities', [ProvinceController::class, 'cityList']);
+
+    // Instagram
+    Route::prefix('instagram')
+        ->middleware('auth:api')
+        ->group(function () {
+
+            Route::get(
+                '/accounts',
+                [InstagramAccountController::class, 'index']
+            );
+
+            Route::get(
+                '/accounts/connect',
+                [InstagramAccountController::class, 'connect']
+            );
+
+            Route::get(
+                '/accounts/callback',
+                [InstagramAccountController::class, 'callback']
+            );
+
+            Route::get(
+                '/accounts/{account}',
+                [InstagramAccountController::class, 'show']
+            );
+
+            Route::post(
+                '/accounts/{account}/disconnect',
+                [InstagramAccountController::class, 'disconnect']
+            );
+        });
+
+    Route::prefix('instagram')
+        ->middleware('auth:api')
+        ->group(function () {
+
+            // ...
+
+            Route::get(
+                '/conversations',
+                [ConversationController::class, 'index']
+            );
+
+            Route::get(
+                '/conversations/{conversation}',
+                [ConversationController::class, 'show']
+            );
+
+            Route::get(
+                '/conversations/{conversation}/messages',
+                [MessageController::class, 'index']
+            );
+
+            Route::post(
+                '/conversations/{conversation}/messages',
+                [MessageController::class, 'store']
+            );
+        });
+
+    Route::get('/subscription', [SubscriptionController::class, 'show'])
+        ->middleware('auth:api');
+
+    Route::prefix('webhooks')->group(function () {
+        Route::post('/instagram', [InstagramWebhookController::class, 'store']);
+    });
 });
