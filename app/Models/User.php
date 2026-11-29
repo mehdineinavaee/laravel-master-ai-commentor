@@ -159,4 +159,19 @@ class User extends Authenticatable implements JWTSubject
     {
         return $this->hasMany(UsageRecord::class);
     }
+
+    public function aiSettings()
+    {
+        return $this->hasOne(AISetting::class);
+    }
+
+    public function aiPersonality()
+    {
+        return $this->hasOne(AIPersonality::class);
+    }
+
+    public function aiKnowledgeSources()
+    {
+        return $this->hasMany(AIKnowledgeSource::class);
+    }
 }

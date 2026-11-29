@@ -55,4 +55,14 @@ class BoxApiProvider implements InstagramProvider
             'BoxAPI provider is not configured yet.'
         );
     }
+
+    public function sendCommentReply(
+        InstagramAccount $account,
+        string $commentId,
+        string $message
+    ): array {
+        throw new RuntimeException(
+            'BoxAPI provider is not configured yet.'
+        );
+    }
 }

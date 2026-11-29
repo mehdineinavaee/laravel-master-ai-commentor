@@ -60,7 +60,11 @@ class InstagramAccountController extends Controller
     ): JsonResponse {
         $account = $this->instagramService->connect(
             $request->user(),
-            $request->validated('code')
+            $request->validated('code'),
+            [
+                'username' => $request->validated('username'),
+                'description' => $request->validated('description'),
+            ]
         );
 
         return response()->json([
@@ -108,6 +112,43 @@ class InstagramAccountController extends Controller
         return response()->json([
             'status' => true,
             'message' => 'حساب اینستاگرام با موفقیت قطع شد.',
+        ]);
+    }
+
+    public function updateAutoReply(
+        Request $request,
+        InstagramAccount $account
+    ): JsonResponse {
+        Gate::authorize('view', $account);
+
+        $validated = $request->validate([
+            'auto_reply' => ['required', 'boolean'],
+        ]);
+
+        $account->update([
+            'auto_reply' => $validated['auto_reply'],
+        ]);
+
+        return response()->json([
+            'status' => true,
+            'message' => 'تنظیم پاسخ خودکار با موفقیت ذخیره شد.',
+            'data' => [
+                'auto_reply' => $account->fresh()->auto_reply,
+            ],
+        ]);
+    }
+
+    public function destroy(
+        Request $request,
+        InstagramAccount $account
+    ): JsonResponse {
+        Gate::authorize('disconnect', $account);
+
+        $account->delete();
+
+        return response()->json([
+            'status' => true,
+            'message' => 'حساب اینستاگرام با موفقیت حذف شد.',
         ]);
     }
 }

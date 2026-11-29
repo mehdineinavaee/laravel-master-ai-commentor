@@ -23,6 +23,7 @@ class InstagramAccount extends Model
         'provider_data',
         'connected_at',
         'last_synced_at',
+        'auto_reply',
     ];
 
     protected $hidden = [
@@ -38,6 +39,7 @@ class InstagramAccount extends Model
             'token_expires_at' => 'datetime',
             'connected_at' => 'datetime',
             'last_synced_at' => 'datetime',
+            'auto_reply' => 'boolean',
         ];
     }
 

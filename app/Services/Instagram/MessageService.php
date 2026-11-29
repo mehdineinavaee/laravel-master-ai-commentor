@@ -45,97 +45,232 @@ class MessageService
         Conversation $conversation,
         array $data
     ): Message {
-        if ($conversation->instagram_account_id !== $account->id) {
+        if (
+            $conversation->instagram_account_id !==
+            $account->id
+        ) {
             throw new \InvalidArgumentException(
                 'Conversation does not belong to this Instagram account.'
             );
         }
 
-        return DB::transaction(function () use (
-            $account,
-            $conversation,
-            $data
-        ) {
-            $externalId = $data['external_id'] ?? null;
+        $type = $data['type'] ?? 'text';
 
-            /*
-             * فقط زمانی که Provider external_id دارد،
-             * از ایجاد duplicate جلوگیری می‌کنیم.
-             */
-            if ($externalId) {
-                $existing = Message::where(
-                    'instagram_account_id',
-                    $account->id
-                )
-                    ->where('external_id', $externalId)
-                    ->first();
+        $metadata = $this->normalizeMetadata(
+            $data['metadata'] ?? []
+        );
 
-                if ($existing) {
-                    return $existing;
+        return DB::transaction(
+            function () use (
+                $account,
+                $conversation,
+                $data,
+                $type,
+                $metadata
+            ) {
+                $externalId =
+                    $data['external_id'] ?? null;
+
+                /*
+                 * Webhook ممکن است یک Message را
+                 * بیش از یک بار ارسال کند.
+                 */
+                if ($externalId) {
+                    $existing = Message::query()
+                        ->where(
+                            'instagram_account_id',
+                            $account->id
+                        )
+                        ->where(
+                            'external_id',
+                            $externalId
+                        )
+                        ->first();
+
+                    if ($existing) {
+                        return $existing;
+                    }
                 }
+
+                $message = Message::create([
+                    'conversation_id' =>
+                    $conversation->id,
+
+                    'instagram_account_id' =>
+                    $account->id,
+
+                    'external_id' =>
+                    $externalId,
+
+                    'sender_external_id' =>
+                    $data['sender_external_id'],
+
+                    'recipient_external_id' =>
+                    $data['recipient_external_id'],
+
+                    'direction' =>
+                    $data['direction'],
+
+                    'type' =>
+                    $type,
+
+                    'body' =>
+                    $data['body'] ?? null,
+
+                    'media_url' =>
+                    $data['media_url'] ?? null,
+
+                    'status' =>
+                    $data['status'],
+
+                    'is_from_webhook' =>
+                    $data['is_from_webhook'] ?? false,
+
+                    'sent_at' =>
+                    $data['sent_at'] ?? null,
+
+                    'delivered_at' =>
+                    $data['delivered_at'] ?? null,
+
+                    'read_at' =>
+                    $data['read_at'] ?? null,
+
+                    'metadata' =>
+                    $metadata,
+                ]);
+
+                /*
+                 * Preview گفتگو
+                 */
+                $preview = $this->buildPreview(
+                    $message
+                );
+
+                $conversation->update([
+                    'last_message_at' =>
+                    $message->sent_at ??
+                        $message->created_at,
+
+                    'last_message_preview' =>
+                    $preview,
+
+                    'unread_count' =>
+                    $message->direction === 'incoming'
+                        ? $conversation->unread_count + 1
+                        : $conversation->unread_count,
+                ]);
+
+                return $message->refresh();
             }
+        );
+    }
 
-            $message = Message::create([
-                'conversation_id' => $conversation->id,
-                'instagram_account_id' => $account->id,
+    private function normalizeMetadata(
+        mixed $metadata
+    ): array {
+        if (!is_array($metadata)) {
+            return [];
+        }
 
-                // برای پیام queued باید null باشد.
-                'external_id' => $externalId,
+        return array_filter(
+            [
+                'filename' =>
+                $metadata['filename'] ?? null,
 
-                'sender_external_id' =>
-                $data['sender_external_id'],
+                'mime_type' =>
+                $metadata['mime_type'] ?? null,
 
-                'recipient_external_id' =>
-                $data['recipient_external_id'],
+                'size' =>
+                isset($metadata['size'])
+                    ? (int) $metadata['size']
+                    : null,
 
-                'direction' =>
-                $data['direction'],
+                'extension' =>
+                $metadata['extension'] ?? null,
 
-                'type' =>
-                $data['type'] ?? 'text',
+                'width' =>
+                isset($metadata['width'])
+                    ? (int) $metadata['width']
+                    : null,
 
-                'body' =>
-                $data['body'] ?? null,
+                'height' =>
+                isset($metadata['height'])
+                    ? (int) $metadata['height']
+                    : null,
 
-                'media_url' =>
-                $data['media_url'] ?? null,
+                'duration' =>
+                isset($metadata['duration'])
+                    ? (float) $metadata['duration']
+                    : null,
 
-                'status' =>
-                $data['status'],
+                'ai_generated' =>
+                isset($metadata['ai_generated'])
+                    ? (bool) $metadata['ai_generated']
+                    : null,
 
-                'is_from_webhook' =>
-                $data['is_from_webhook'] ?? false,
+                'source_message_id' =>
+                isset($metadata['source_message_id'])
+                    ? (int) $metadata['source_message_id']
+                    : null,
+            ],
+            fn($value) => $value !== null
+        );
+    }
 
-                'sent_at' =>
-                $data['sent_at'] ?? null,
 
-                'delivered_at' =>
-                $data['delivered_at'] ?? null,
+    private function buildPreview(
+        Message $message
+    ): string {
+        if (
+            $message->type === 'text' &&
+            filled($message->body)
+        ) {
+            return $message->body;
+        }
 
-                'read_at' =>
-                $data['read_at'] ?? null,
+        return match ($message->type) {
+            'image' => '[تصویر]',
+            'video' => '[ویدئو]',
+            'audio' => '[صوت]',
+            'attachment' => '[فایل]',
+            default => '[پیام]',
+        };
+    }
 
-                'metadata' =>
-                $data['metadata'] ?? null,
-            ]);
+    public function markConversationAsRead(
+        InstagramAccount $account,
+        Conversation $conversation
+    ): void {
+        if (
+            $conversation->instagram_account_id !==
+            $account->id
+        ) {
+            throw new \InvalidArgumentException(
+                'Conversation does not belong to this Instagram account.'
+            );
+        }
 
-            $preview = $message->body
-                ?? '[' . $message->type . ']';
+        DB::transaction(
+            function () use ($conversation) {
+                Message::query()
+                    ->where(
+                        'conversation_id',
+                        $conversation->id
+                    )
+                    ->where(
+                        'direction',
+                        'incoming'
+                    )
+                    ->whereNull('read_at')
+                    ->update([
+                        'read_at' => now(),
+                        'status' => 'read',
+                    ]);
 
-            $conversation->update([
-                'last_message_at' =>
-                $message->sent_at ?? $message->created_at,
-
-                'last_message_preview' =>
-                $preview,
-
-                'unread_count' =>
-                $message->direction === 'incoming'
-                    ? $conversation->unread_count + 1
-                    : $conversation->unread_count,
-            ]);
-
-            return $message->refresh();
-        });
+                $conversation->update([
+                    'unread_count' => 0,
+                ]);
+            }
+        );
     }
 }

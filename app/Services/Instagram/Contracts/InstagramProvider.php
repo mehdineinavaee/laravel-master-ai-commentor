@@ -22,4 +22,10 @@ interface InstagramProvider
         string $message,
         array $options = []
     ): array;
+
+    public function sendCommentReply(
+        InstagramAccount $account,
+        string $commentId,
+        string $message
+    ): array;
 }

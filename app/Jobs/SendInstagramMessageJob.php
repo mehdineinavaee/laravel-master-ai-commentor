@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Events\MessageStatusUpdated;
 use App\Models\Message;
 use App\Services\Instagram\InstagramService;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -10,7 +11,6 @@ use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use RuntimeException;
 use Throwable;
-use App\Events\MessageStatusUpdated;
 
 class SendInstagramMessageJob implements ShouldQueue
 {
@@ -41,17 +41,59 @@ class SendInstagramMessageJob implements ShouldQueue
             'status' => 'sending',
         ]);
 
-        broadcast(new MessageStatusUpdated($message->refresh()));
+        broadcast(
+            new MessageStatusUpdated(
+                $message->refresh()
+            )
+        );
 
+        /*
+         * اطلاعات Media / Message
+         * از metadata خوانده می‌شود.
+         */
+        $metadata = is_array($message->metadata)
+            ? $message->metadata
+            : [];
+
+        $options = [
+            'type' =>
+            $message->type ?? 'text',
+
+            'media_url' =>
+            $message->media_url,
+
+            'filename' =>
+            $metadata['filename'] ?? null,
+
+            'mime_type' =>
+            $metadata['mime_type'] ?? null,
+
+            'size' =>
+            $metadata['size'] ?? null,
+
+            'width' =>
+            $metadata['width'] ?? null,
+
+            'height' =>
+            $metadata['height'] ?? null,
+
+            'duration' =>
+            $metadata['duration'] ?? null,
+        ];
+
+        /*
+         * ارسال به Provider
+         */
         $result = $instagramService->sendMessage(
             $account,
             $conversation->participant_external_id,
-            $message->body ?? ''
+            $message->body ?? '',
+            $options
         );
 
         /*
          * اگر Provider موفق نبود،
-         * Exception ایجاد می‌کنیم تا Queue retry کند.
+         * Queue باید retry کند.
          */
         if (!($result['success'] ?? false)) {
             throw new RuntimeException(
@@ -70,27 +112,63 @@ class SendInstagramMessageJob implements ShouldQueue
 
             'sent_at' => now(),
 
-            'metadata' => [
-                'provider_response' => $result,
-            ],
+            'metadata' => array_merge(
+                $metadata,
+                [
+                    'provider_response' => $result,
+                ]
+            ),
         ]);
 
-        broadcast(new MessageStatusUpdated($message->refresh()));
+        broadcast(
+            new MessageStatusUpdated(
+                $message->refresh()
+            )
+        );
+
+        /*
+         * در Fake Provider، lifecycle بعد از sent
+         * به‌صورت مصنوعی شبیه‌سازی می‌شود.
+         *
+         * Provider واقعی بعداً وضعیت‌های واقعی را
+         * از Webhook/API خواهد داد.
+         */
+        if (config('instagram.provider') === 'fake') {
+            FakeInstagramMessageStatusJob::dispatch(
+                $message->id
+            )->delay(
+                now()->addSeconds(2)
+            );
+        }
     }
 
-    public function failed(Throwable $exception): void
-    {
+    public function failed(
+        Throwable $exception
+    ): void {
         $message = Message::find($this->messageId);
 
         if ($message) {
+            $metadata = is_array($message->metadata)
+                ? $message->metadata
+                : [];
+
             $message->update([
                 'status' => 'failed',
-                'metadata' => [
-                    'error' => $exception->getMessage(),
-                ],
+
+                'metadata' => array_merge(
+                    $metadata,
+                    [
+                        'error' =>
+                        $exception->getMessage(),
+                    ],
+                ),
             ]);
 
-            broadcast(new MessageStatusUpdated($message->refresh()));
+            broadcast(
+                new MessageStatusUpdated(
+                    $message->refresh()
+                )
+            );
         }
 
         report($exception);

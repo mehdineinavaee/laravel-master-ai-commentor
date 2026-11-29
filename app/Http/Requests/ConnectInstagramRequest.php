@@ -19,6 +19,18 @@ class ConnectInstagramRequest extends FormRequest
                 'string',
                 'max:500',
             ],
+
+            'username' => [
+                'nullable',
+                'string',
+                'max:100',
+            ],
+
+            'description' => [
+                'nullable',
+                'string',
+                'max:500',
+            ],
         ];
     }
 }

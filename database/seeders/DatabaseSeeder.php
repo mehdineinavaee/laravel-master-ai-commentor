@@ -25,7 +25,8 @@ class DatabaseSeeder extends Seeder
             NotificationSeeder::class,
             RoleSeeder::class,
             PermissionSeeder::class,
-            PermissionRoleSeeder::class
+            PermissionRoleSeeder::class,
+            DevelopmentSeeder::class,
         ]);
     }
 }

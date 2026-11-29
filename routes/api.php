@@ -12,6 +12,16 @@ use App\Http\Controllers\Instagram\ConversationController;
 use App\Http\Controllers\Instagram\MessageController;
 use App\Http\Controllers\SubscriptionController;
 use App\Http\Controllers\Api\InstagramWebhookController;
+use App\Http\Controllers\PlanController;
+use App\Http\Controllers\AI\AIController;
+use App\Http\Controllers\AI\AISettingsController;
+use App\Http\Controllers\AI\AIPersonalityController;
+use App\Http\Controllers\AI\AIKnowledgeController;
+use App\Http\Controllers\AI\AITestController;
+use App\Http\Controllers\AutomationController;
+use App\Http\Controllers\AutomationRuleController;
+use App\Http\Controllers\CommentController;
+use App\Http\Controllers\Api\InstagramCommentWebhookController;
 
 Route::group(['prefix'  =>  'v1'], function () {
     // Auth
@@ -73,13 +83,16 @@ Route::group(['prefix'  =>  'v1'], function () {
                 '/accounts/{account}/disconnect',
                 [InstagramAccountController::class, 'disconnect']
             );
-        });
 
-    Route::prefix('instagram')
-        ->middleware('auth:api')
-        ->group(function () {
+            Route::patch(
+                '/accounts/{account}/auto-reply',
+                [InstagramAccountController::class, 'updateAutoReply']
+            );
 
-            // ...
+            Route::delete(
+                '/accounts/{account}',
+                [InstagramAccountController::class, 'destroy']
+            );
 
             Route::get(
                 '/conversations',
@@ -87,8 +100,18 @@ Route::group(['prefix'  =>  'v1'], function () {
             );
 
             Route::get(
+                '/conversations/stats',
+                [ConversationController::class, 'stats']
+            );
+
+            Route::get(
                 '/conversations/{conversation}',
                 [ConversationController::class, 'show']
+            );
+
+            Route::post(
+                '/conversations/{conversation}/read',
+                [ConversationController::class, 'markAsRead']
             );
 
             Route::get(
@@ -107,5 +130,119 @@ Route::group(['prefix'  =>  'v1'], function () {
 
     Route::prefix('webhooks')->group(function () {
         Route::post('/instagram', [InstagramWebhookController::class, 'store']);
+        Route::post('/instagram/comment', [InstagramCommentWebhookController::class, 'store']);
     });
+
+    Route::get('/plans', [PlanController::class, 'index'])->middleware('auth:api');
+
+    Route::prefix('ai')->middleware('auth:api')->group(function () {
+        Route::get('/', [AIController::class, 'index']);
+        Route::get('/settings', [AISettingsController::class, 'show']);
+        Route::put('/settings', [AISettingsController::class, 'update']);
+        Route::get('/personality', [AIPersonalityController::class, 'show']);
+        Route::put('/personality', [AIPersonalityController::class, 'update']);
+        Route::get('/knowledge', [AIKnowledgeController::class, 'index']);
+        Route::post('/knowledge', [AIKnowledgeController::class, 'store']);
+        Route::delete('/knowledge/{source}', [AIKnowledgeController::class, 'destroy']);
+        Route::post('/test', [AITestController::class, 'store']);
+    });
+
+    Route::prefix('automations')
+        ->middleware('auth:api')
+        ->group(function () {
+            Route::get(
+                '/',
+                [AutomationController::class, 'index']
+            );
+
+            Route::post(
+                '/',
+                [AutomationController::class, 'store']
+            );
+
+            Route::get(
+                '/{automation}',
+                [AutomationController::class, 'show']
+            );
+
+            Route::put(
+                '/{automation}',
+                [AutomationController::class, 'update']
+            );
+
+            Route::patch(
+                '/{automation}/toggle',
+                [AutomationController::class, 'toggle']
+            );
+
+            Route::delete(
+                '/{automation}',
+                [AutomationController::class, 'destroy']
+            );
+        });
+
+    // Automation Rules
+    Route::prefix('automation-rules')
+        ->middleware('auth:api')
+        ->group(function () {
+            Route::get(
+                '/',
+                [AutomationRuleController::class, 'index']
+            );
+
+            Route::post(
+                '/',
+                [AutomationRuleController::class, 'store']
+            );
+
+            Route::put(
+                '/{rule}',
+                [AutomationRuleController::class, 'update']
+            );
+
+            Route::patch(
+                '/{rule}/toggle',
+                [AutomationRuleController::class, 'toggle']
+            );
+
+            Route::delete(
+                '/{rule}',
+                [AutomationRuleController::class, 'destroy']
+            );
+        });
+
+    // Comments
+    Route::prefix('comments')
+        ->middleware('auth:api')
+        ->group(function () {
+            Route::get(
+                '/',
+                [CommentController::class, 'index']
+            );
+
+            Route::get(
+                '/stats',
+                [CommentController::class, 'stats']
+            );
+
+            Route::post(
+                '/{comment}/reply',
+                [CommentController::class, 'reply']
+            );
+
+            Route::post(
+                '/{comment}/ai-reply',
+                [CommentController::class, 'aiReply']
+            );
+
+            Route::patch(
+                '/{comment}/status',
+                [CommentController::class, 'updateStatus']
+            );
+
+            Route::delete(
+                '/{comment}',
+                [CommentController::class, 'destroy']
+            );
+        });
 });

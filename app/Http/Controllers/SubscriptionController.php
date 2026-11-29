@@ -31,14 +31,24 @@ class SubscriptionController extends Controller
 
             $plan = $subscription->plan;
 
-            $messages = $this->subscriptionService
-                ->checkLimit($user, 'messages');
+            $messages = $this->subscriptionService->checkLimit(
+                $user,
+                'messages'
+            );
 
-            $aiRequests = $this->subscriptionService
-                ->checkLimit($user, 'ai_requests');
+            $aiRequests = $this->subscriptionService->checkLimit(
+                $user,
+                'ai_requests'
+            );
+
+            $instagramAccounts = $this->subscriptionService->checkLimit(
+                $user,
+                'instagram_accounts'
+            );
 
             return response()->json([
                 'status' => true,
+
                 'data' => [
                     'subscription' => [
                         'status' => $subscription->status,
@@ -59,6 +69,7 @@ class SubscriptionController extends Controller
                     'usage' => [
                         'messages' => $messages,
                         'ai_requests' => $aiRequests,
+                        'instagram_accounts' => $instagramAccounts,
                     ],
                 ],
             ]);

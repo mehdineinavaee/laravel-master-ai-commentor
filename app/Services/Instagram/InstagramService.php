@@ -30,7 +30,6 @@ class InstagramService
             $code,
             $options
         ) {
-            // Check Instagram Account limit BEFORE creating the account.
             $limit = $this->subscriptionService
                 ->checkInstagramAccountLimit($user);
 
@@ -57,14 +56,32 @@ class InstagramService
             $account = InstagramAccount::create([
                 'owner_user_id' => $user->id,
                 'provider' => config('instagram.provider'),
-                'external_id' => $accountData['external_id'] ?? null,
-                'username' => $accountData['username'] ?? null,
-                'display_name' => $accountData['display_name'] ?? null,
-                'profile_picture' => $accountData['profile_picture'] ?? null,
+
+                'external_id' =>
+                $accountData['external_id'] ?? null,
+
+                'username' =>
+                $accountData['username'] ?? null,
+
+                'display_name' =>
+                $accountData['display_name'] ?? null,
+
+                'profile_picture' =>
+                $accountData['profile_picture'] ?? null,
+
                 'status' => 'connected',
-                'access_token' => $tokenData['access_token'],
-                'token_expires_at' => $tokenData['token_expires_at'] ?? null,
-                'provider_data' => $accountData,
+
+                'auto_reply' => false,
+
+                'access_token' =>
+                $tokenData['access_token'],
+
+                'token_expires_at' =>
+                $tokenData['token_expires_at'] ?? null,
+
+                'provider_data' =>
+                $accountData,
+
                 'connected_at' => now(),
             ]);
 
@@ -115,6 +132,18 @@ class InstagramService
             $recipientId,
             $message,
             $options
+        );
+    }
+
+    public function sendCommentReply(
+        InstagramAccount $account,
+        string $commentId,
+        string $message
+    ): array {
+        return $this->provider->sendCommentReply(
+            $account,
+            $commentId,
+            $message
         );
     }
 }

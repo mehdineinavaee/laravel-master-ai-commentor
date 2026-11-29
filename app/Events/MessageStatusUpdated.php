@@ -46,6 +46,11 @@ class MessageStatusUpdated implements ShouldBroadcast
                 'sent_at' => $this->message->sent_at,
                 'delivered_at' => $this->message->delivered_at,
                 'read_at' => $this->message->read_at,
+                'ai_generated' => (bool) data_get(
+                    $this->message->metadata,
+                    'ai_generated',
+                    false
+                ),
             ],
         ];
     }
